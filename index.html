@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🟪 DeMarkdown for OneNote</title>
+    <style>
+        /* CSS Variables for Theming */
+        :root {
+            --bg-dark: #131313;
+            --text-light: #E0E0E0;
+            --text-white: #FFFFFF;
+            --primary-accent: #fcff47;
+            --secondary-accent: #ff4d4d;
+            --input-bg: #1e1e1e;
+            --border-color: #2a2a2a;
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1a1a1a 100%);
+            padding: 2rem 1.5rem;
+            text-align: center;
+            border-bottom: 2px solid var(--primary-accent);
+            box-shadow: 0 4px 6px var(--shadow);
+        }
+
+        h1 {
+            color: var(--primary-accent);
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px var(--shadow);
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: clamp(0.875rem, 2.5vw, 1rem);
+            opacity: 0.9;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 2rem 1.5rem;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Grid Layout */
+        .converter-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .converter-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Panel Styles */
+        .panel {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px var(--shadow);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .panel-title {
+            color: var(--text-white);
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* Textarea Styles */
+        textarea {
+            width: 100%;
+            min-height: 400px;
+            padding: 1rem;
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 0.95rem;
+            resize: vertical;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(252, 255, 71, 0.1);
+        }
+
+        textarea::placeholder {
+            color: #666;
+        }
+
+        /* Preview Styles */
+        .preview-content {
+            width: 100%;
+            min-height: 400px;
+            padding: 1rem;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            overflow-y: auto;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .preview-content h1,
+        .preview-content h2,
+        .preview-content h3,
+        .preview-content h4,
+        .preview-content h5,
+        .preview-content h6 {
+            color: var(--text-white);
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .preview-content h1 { font-size: 2rem; }
+        .preview-content h2 { font-size: 1.75rem; }
+        .preview-content h3 { font-size: 1.5rem; }
+        .preview-content h4 { font-size: 1.25rem; }
+        .preview-content h5 { font-size: 1.1rem; }
+        .preview-content h6 { font-size: 1rem; }
+
+        .preview-content p {
+            margin-bottom: 1rem;
+        }
+
+        .preview-content strong {
+            font-weight: 700;
+            color: var(--primary-accent);
+        }
+
+        .preview-content em {
+            font-style: italic;
+            color: var(--text-white);
+        }
+
+        .preview-content ul,
+        .preview-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .preview-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .preview-content code {
+            background-color: #2a2a2a;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: var(--primary-accent);
+        }
+
+        .preview-content pre {
+            background-color: #2a2a2a;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+
+        .preview-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .preview-content blockquote {
+            border-left: 4px solid var(--primary-accent);
+            padding-left: 1rem;
+            margin-left: 0;
+            margin-bottom: 1rem;
+            color: var(--text-light);
+            font-style: italic;
+        }
+
+        .preview-content a {
+            color: var(--primary-accent);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .preview-content a:hover {
+            color: var(--text-white);
+            text-decoration: underline;
+        }
+
+        .preview-content hr {
+            border: none;
+            border-top: 2px solid var(--border-color);
+            margin: 1.5rem 0;
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-accent);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 48px;
+            min-height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 8px rgba(252, 255, 71, 0.3);
+        }
+
+        .btn:hover {
+            background-color: #e6f000;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(252, 255, 71, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-accent);
+            box-shadow: 0 2px 8px rgba(255, 77, 77, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background-color: #ff3333;
+            box-shadow: 0 4px 12px rgba(255, 77, 77, 0.4);
+        }
+
+        /* Status Message */
+        .status-message {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background-color: var(--primary-accent);
+            color: var(--bg-dark);
+            border-radius: 8px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px var(--shadow);
+            opacity: 0;
+            transform: translateY(100px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .status-message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Instructions Section */
+        .instructions {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .instructions h2 {
+            color: var(--primary-accent);
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .instructions ul {
+            list-style-position: inside;
+            color: var(--text-light);
+        }
+
+        .instructions li {
+            margin-bottom: 0.5rem;
+        }
+
+        .instructions code {
+            background-color: var(--bg-dark);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            color: var(--primary-accent);
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background-color: var(--input-bg);
+            border-top: 1px solid var(--border-color);
+            color: var(--text-light);
+            opacity: 0.8;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 767px) {
+            main {
+                padding: 1.5rem 1rem;
+            }
+
+            .panel {
+                padding: 1rem;
+            }
+
+            textarea,
+            .preview-content {
+                min-height: 300px;
+            }
+
+            .status-message {
+                bottom: 1rem;
+                right: 1rem;
+                left: 1rem;
+            }
+        }
+
+        /* Scrollbar Styles */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a3a3a;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🟪 DeMarkdown for OneNote</h1> 
+        <p class="subtitle">Convert your markdown to formatted text for OneNote</p>
+    </header>
+
+    <main>
+        <div class="converter-grid">
+            <!-- Input Panel -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Markdown Input</h2>
+                    <button class="btn btn-secondary" onclick="clearInput()">Clear</button>
+                </div>
+                <textarea 
+                    id="markdownInput" 
+                    placeholder="# Enter your markdown here&#x0A;&#x0A;**Bold text**, *italic text*, and more...&#x0A;&#x0A;- List item 1&#x0A;- List item 2"
+                    aria-label="Markdown input"
+                ></textarea>
+            </section>
+
+            <!-- Preview Panel -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Preview</h2>
+                    <button class="btn" onclick="copyToClipboard()">📋 Copy to Clipboard</button>
+                </div>
+                <div id="preview" class="preview-content" aria-live="polite">
+                    <p style="color: #666; text-align: center; padding: 2rem;">Your formatted preview will appear here...</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Instructions -->
+        <section class="instructions">
+            <h2>📚 How to Use</h2>
+            <ul>
+                <li>Type or paste your markdown text in the left panel</li>
+                <li>See the formatted preview in real-time on the right</li>
+                <li>Click "Copy to Clipboard" to copy the formatted content</li>
+                <li>Paste directly into OneNote with formatting preserved</li>
+                <li>Supports: headings (<code>#</code>), bold (<code>**text**</code>), italic (<code>*text*</code>), lists, links, code blocks, and more</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>Made with ❤️ for seamless markdown conversion</p>
+    </footer>
+
+    <!-- Status Message -->
+    <div id="statusMessage" class="status-message"></div>
+
+    <script>
+        // Get DOM elements
+        const markdownInput = document.getElementById('markdownInput');
+        const preview = document.getElementById('preview');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // Simple markdown parser
+        function parseMarkdown(markdown) {
+            if (!markdown.trim()) {
+                return '<p style="color: #666; text-align: center; padding: 2rem;">Your formatted preview will appear here...</p>';
+            }
+
+            let html = markdown;
+
+            // Headers (must come before other replacements)
+            html = html.replace(/^######\s+(.+)$/gm, '<h6>$1</h6>');
+            html = html.replace(/^#####\s+(.+)$/gm, '<h5>$1</h5>');
+            html = html.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
+            html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+            html = html.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
+            html = html.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
+
+            // Horizontal rules
+            html = html.replace(/^---$/gm, '<hr>');
+            html = html.replace(/^\*\*\*$/gm, '<hr>');
+
+            // Code blocks (before inline code)
+            html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+
+            // Inline code
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            // Bold (before italic)
+            html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/__(.+?)__/g, '<strong>$1</strong>');
+
+            // Italic
+            html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            html = html.replace(/_(.+?)_/g, '<em>$1</em>');
+
+            // Strikethrough
+            html = html.replace(/~~(.+?)~~/g, '<del>$1</del>');
+
+            // Links
+            html = html.replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>');
+
+            // Blockquotes
+            html = html.replace(/^>\s+(.+)$/gm, '<blockquote>$1</blockquote>');
+
+            // Unordered lists
+            html = html.replace(/^\*\s+(.+)$/gm, '<li>$1</li>');
+            html = html.replace(/^-\s+(.+)$/gm, '<li>$1</li>');
+            html = html.replace(/^(\+)\s+(.+)$/gm, '<li>$2</li>');
+
+            // Ordered lists
+            html = html.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
+
+            // Wrap consecutive list items in ul/ol
+            html = html.replace(/(<li>.*<\/li>\n?)+/g, function(match) {
+                return '<ul>' + match + '</ul>';
+            });
+
+            // Paragraphs (wrap non-tagged lines)
+            const lines = html.split('\n');
+            const processed = lines.map(line => {
+                line = line.trim();
+                if (!line) return '';
+                if (line.match(/^<(h[1-6]|ul|ol|li|blockquote|pre|hr|div)/)) {
+                    return line;
+                }
+                if (line.match(/<\/(h[1-6]|ul|ol|li|blockquote|pre|hr|div)>$/)) {
+                    return line;
+                }
+                return '<p>' + line + '</p>';
+            });
+
+            html = processed.join('\n');
+
+            // Clean up extra tags
+            html = html.replace(/<\/ul>\n*<ul>/g, '');
+            html = html.replace(/<\/ol>\n*<ol>/g, '');
+            html = html.replace(/<\/blockquote>\n*<blockquote>/g, '\n');
+
+            return html;
+        }
+
+        // Update preview in real-time
+        function updatePreview() {
+            const markdown = markdownInput.value;
+            const html = parseMarkdown(markdown);
+            preview.innerHTML = html;
+        }
+
+        // Copy to clipboard
+        async function copyToClipboard() {
+            const html = preview.innerHTML;
+            
+            try {
+                // Create a blob with HTML content
+                const blob = new Blob([html], { type: 'text/html' });
+                const plainText = preview.innerText;
+                
+                // Use modern Clipboard API
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        'text/html': blob,
+                        'text/plain': new Blob([plainText], { type: 'text/plain' })
+                    })
+                ]);
+                
+                showStatus('✅ Copied to clipboard! Ready to paste into OneNote.');
+            } catch (err) {
+                // Fallback for older browsers
+                try {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = html;
+                    tempDiv.style.position = 'absolute';
+                    tempDiv.style.left = '-9999px';
+                    document.body.appendChild(tempDiv);
+                    
+                    const range = document.createRange();
+                    range.selectNodeContents(tempDiv);
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    
+                    document.execCommand('copy');
+                    selection.removeAllRanges();
+                    document.body.removeChild(tempDiv);
+                    
+                    showStatus('✅ Copied to clipboard! Ready to paste into OneNote.');
+                } catch (fallbackErr) {
+                    showStatus('❌ Failed to copy. Please try again.', true);
+                }
+            }
+        }
+
+        // Clear input
+        function clearInput() {
+            markdownInput.value = '';
+            updatePreview();
+            showStatus('🗑️ Input cleared');
+        }
+
+        // Show status message
+        function showStatus(message, isError = false) {
+            statusMessage.textContent = message;
+            if (isError) {
+                statusMessage.style.backgroundColor = 'var(--secondary-accent)';
+                statusMessage.style.color = 'var(--text-white)';
+            } else {
+                statusMessage.style.backgroundColor = 'var(--primary-accent)';
+                statusMessage.style.color = 'var(--bg-dark)';
+            }
+            statusMessage.classList.add('show');
+            
+            setTimeout(() => {
+                statusMessage.classList.remove('show');
+            }, 3000);
+        }
+
+        // Event listeners
+        markdownInput.addEventListener('input', updatePreview);
+
+        // Initialize
+        updatePreview();
+    </script>
+</body>
+</html>
